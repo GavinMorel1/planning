@@ -20,6 +20,7 @@ function Confetti({ C, burst }) {
 export default function JourneyTrail({ C, journey, isDesktop, familyName, burstKey }) {
   const { stages, currentIndex, complete } = journey
   const pathRef = useRef(null)
+  const scrollRef = useRef(null)
   const [geo, setGeo] = useState(null) // { total, lens: number[] }
   const [pos, setPos] = useState(null)
   const fromRef = useRef(null)
@@ -31,11 +32,11 @@ export default function JourneyTrail({ C, journey, isDesktop, familyName, burstK
 
   useLayoutEffect(() => {
     const el = pathRef.current
-    if (!el || !isDesktop) return
+    if (!el) return
     const total = el.getTotalLength()
     const lens = stages.map((_, i) => { const t = nodeXY(i); let best = 0, bd = Infinity; for (let l = 0; l <= total; l += 2) { const p = el.getPointAtLength(l); const dd = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (dd < bd) { bd = dd; best = l } } return best })
     setGeo({ total, lens })
-  }, [d, isDesktop, stages.length])
+  }, [d, stages.length])
 
   const targetLen = geo ? geo.lens[Math.min(currentIndex, stages.length - 1)] : 0
   useEffect(() => {
@@ -67,29 +68,22 @@ export default function JourneyTrail({ C, journey, isDesktop, familyName, burstK
   `
   const doneLen = geo ? (complete ? geo.total : targetLen) : 0
 
-  if (!isDesktop) {
-    return (
-      <div style={{ position: 'relative' }}>
-        <style>{css}</style>
-        <Confetti C={C} burst={burstKey} />
-        {stages.map((s, i) => {
-          const done = s.status === 'done', cur = s.status === 'current'
-          return (
-            <div key={s.def.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', position: 'relative' }}>
-              <div style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, background: cur ? C.accent : done ? C.upSoft : 'transparent', color: cur ? '#171738' : done ? C.up : C.t4, border: `2px solid ${cur ? C.accent : done ? C.up : C.border}`, boxShadow: cur ? `0 0 12px ${C.accentGlow}` : 'none' }}>{done ? '✓' : pad2(i)}</div>
-              <div style={{ fontSize: 13.5, fontWeight: cur ? 800 : 600, color: cur ? C.accent : done ? C.t2 : C.t4 }}>{s.def.name}{cur && <span style={{ marginLeft: 8, fontSize: 11, color: C.t3 }}>{s.taskTotal ? `${s.taskDone}/${s.taskTotal} tasks` : 'you are here'}</span>}</div>
-            </div>
-          )
-        })}
-      </div>
-    )
-  }
+  const narrow = !isDesktop
+  const svgW = 900 // on a phone the trail keeps its desktop proportions and scrolls sideways, centred on the current stage
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!narrow || !box) return
+    const x = (nodeXY(Math.min(currentIndex, stages.length - 1)).x / W) * svgW
+    box.scrollTo({ left: Math.max(0, x - box.clientWidth / 2), behavior: 'smooth' })
+  }, [narrow, currentIndex, stages.length])
 
   return (
     <div style={{ position: 'relative' }}>
       <style>{css}</style>
       <Confetti C={C} burst={burstKey} />
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Journey for ${familyName}: stage ${Math.min(currentIndex + 1, stages.length)} of ${stages.length}, ${stages[Math.min(currentIndex, stages.length - 1)].def.name}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+      {narrow && <div style={{ fontSize: 11.5, color: C.t3, marginBottom: 4 }}>Stage {Math.min(currentIndex + 1, stages.length)} of {stages.length} · swipe the trail sideways</div>}
+      <div ref={scrollRef} style={narrow ? { overflowX: 'auto', overflowY: 'hidden', WebkitOverflowScrolling: 'touch', margin: '0 -6px', padding: '0 6px', touchAction: 'pan-x pan-y' } : undefined}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Journey for ${familyName}: stage ${Math.min(currentIndex + 1, stages.length)} of ${stages.length}, ${stages[Math.min(currentIndex, stages.length - 1)].def.name}`} style={{ width: narrow ? svgW : '100%', maxWidth: narrow ? 'none' : undefined, height: 'auto', display: 'block' }}>
         <defs><filter id="jt-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
         <path ref={pathRef} d={d} fill="none" stroke={C.border} strokeWidth="5" strokeLinecap="round" />
         <path d={d} fill="none" stroke={C.t4} strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" strokeDasharray="2 10" className="jt-ants" />
@@ -116,6 +110,7 @@ export default function JourneyTrail({ C, journey, isDesktop, familyName, burstK
           </g>
         )}
       </svg>
+      </div>
     </div>
   )
 }

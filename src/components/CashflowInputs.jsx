@@ -35,6 +35,7 @@ function Table({ C, isDesktop, title, hint, items, columns, members, onChange, m
       </div>
       {hint && <div style={{ fontSize: 11.5, color: C.t4, marginBottom: 8 }}>{hint}</div>}
       {!items.length ? <div style={{ fontSize: 12.5, color: C.t4, padding: '8px 0' }}>{empty}</div> : (
+        isDesktop ? (
         <div style={{ overflowX: 'auto' }}>
           <div style={{ minWidth: columns.length * 100 + 30 }}>
             <div style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, fontSize: 10, fontWeight: 700, color: C.t4, textTransform: 'uppercase', letterSpacing: 0.8, padding: '4px 0' }}>
@@ -48,6 +49,24 @@ function Table({ C, isDesktop, title, hint, items, columns, members, onChange, m
             ))}
           </div>
         </div>
+        ) : (
+          // phones: one card per row, two fields across, instead of a sideways-scrolling table
+          <div>
+            {items.map((r) => (
+              <div key={r.id} style={{ padding: '10px 0', borderTop: `1px solid ${C.border}` }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px 10px' }}>
+                  {columns.map((c, i) => (
+                    <label key={c.key} style={{ display: 'block', gridColumn: i === 0 ? '1 / -1' : undefined, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: 10, fontWeight: 700, color: C.t4, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 3 }}>{c.label}</span>
+                      <Cell C={C} col={c} row={r} members={members} onSet={(k, v) => set(r.id, k, v)} />
+                    </label>
+                  ))}
+                </div>
+                <button onClick={() => onChange(items.filter((x) => x.id !== r.id))} style={{ marginTop: 8, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 8, color: C.t3, cursor: 'pointer', fontSize: 12, padding: '6px 12px', fontFamily: 'inherit' }}>Remove</button>
+              </div>
+            ))}
+          </div>
+        )
       )}
     </Card>
   )

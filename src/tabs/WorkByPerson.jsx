@@ -91,7 +91,7 @@ export default function WorkByPerson({ C, isDesktop, openTask }) {
           <button key={p.id} onClick={() => setSel(p.id)} style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit', background: active === p.id ? C.accentSoft : 'transparent', boxShadow: active === p.id ? `inset 3px 0 0 ${C.accent}` : 'none' }}>
             <Avatar C={C} label={p.id === UNASSIGNED ? '?' : p.name} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: C.t1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}{p.member?.email === me ? ' (you)' : ''}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.t1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}{p.member?.email === me && p.name !== 'You' ? ' (you)' : ''}</div>
               <div style={{ fontSize: 11, color: C.t4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.sub || ' '}</div>
             </span>
             {p.overdue > 0 && <Pill C={C} color={C.dn}>{p.overdue}</Pill>}

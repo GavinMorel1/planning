@@ -19,7 +19,7 @@ export default function PerformanceEditor({ C, settings, updateSettings }) {
           </Row>
         </Row>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', fontSize: 12 }}>
+          <table style={{ width: '100%', minWidth: 170 + b[columnsKey].length * 78, fontSize: 12 }}>
             <thead><tr><th style={{ textAlign: 'left', padding: 6, color: C.t4 }}></th>{b[columnsKey].map((c, i) => <th key={i} style={{ padding: 6 }}><Input C={C} value={c} onChange={(v) => onCol(i, v)} style={{ padding: '6px 8px', fontSize: 11.5, textAlign: 'center' }} /></th>)}</tr></thead>
             <tbody>{rows.map((r, ri) => (
               <tr key={r}><td style={{ padding: 6, color: C.t2, fontWeight: 700, textTransform: 'uppercase', fontSize: 10.5, letterSpacing: 1, whiteSpace: 'nowrap' }}>{labels?.[ri] || r}</td>
