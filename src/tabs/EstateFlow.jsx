@@ -13,12 +13,26 @@ export default function EstateFlow({ C, isDesktop }) {
   const [f, patch] = useFamily()
   const fc = f.flowchart || emptyFlow()
   const svgRef = useRef(null)
+  const boxRef = useRef(null)
   const [sel, setSel] = useState(null) // {kind:'node'|'edge'|'text'|'line', id}
-  const [connect, setConnect] = useState(null) // source node id while connecting
+  const [connect, setConnect] = useState(null) // source node id while connecting ('__pick' = waiting for the first box)
+  const [pan, setPan] = useState(false) // phones: Pan mode scrolls the canvas instead of dragging boxes
+  const [zoomW, setZoomW] = useState(null) // canvas width in px; null = fit the screen. Phones start at 900 so boxes are finger-sized
   const [drag, setDrag] = useState(null)
   const [history, setHistory] = useState([])
   const [busy, setBusy] = useState(false)
   const [nodeType, setNodeType] = useState('trust')
+  const ZOOMS = [360, 640, 900, 1200, 1600]
+  const zoom = zoomW ?? (isDesktop ? null : 900)
+
+  // Zoomed in (phones): keep the chart's boxes in view by centring the scroll area on them when the zoom or the chart first appears.
+  const hasNodes = fc.nodes.length > 0
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box || !zoom || !hasNodes) return
+    const xs = fc.nodes.flatMap((n) => [n.x, n.x + n.w]); const mid = (Math.min(...xs) + Math.max(...xs)) / 2
+    box.scrollLeft = Math.max(0, (mid / CANVAS.w) * zoom - box.clientWidth / 2)
+  }, [zoom, hasNodes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = (next) => { setHistory((h) => [...h.slice(-40), fc]); patch({ flowchart: { ...next, version: 1 } }) }
   const live = (next) => patch({ flowchart: { ...next, version: 1 } }) // no history entry (drag)
@@ -33,11 +47,14 @@ export default function EstateFlow({ C, isDesktop }) {
   // ── drag handling ──
   const startDrag = (evt, kind, id, extra = {}) => {
     evt.stopPropagation()
+    if (pan) return // Pan mode: a finger moves the canvas, it does not drag boxes
     const p = toSvgPoint(evt)
     if (kind === 'node' && connect) {
+      if (connect === '__pick') { setConnect(id); setSel({ kind: 'node', id }); return } // first tap picks the source box
       if (connect !== id) { const a = fc.nodes.find((n) => n.id === connect), b = fc.nodes.find((n) => n.id === id); const e = newEdge(connect, id, a, b); e.number = fc.edges.length + 1; commit({ ...fc, edges: [...fc.edges, e] }); setSel({ kind: 'edge', id: e.id }) }
       setConnect(null); return
     }
+    try { svgRef.current?.setPointerCapture(evt.pointerId) } catch { /* not supported: moves still reach the canvas */ }
     setSel({ kind, id })
     setDrag({ kind, id, start: p, snapshot: fc, ...extra })
     setHistory((h) => [...h.slice(-40), fc])
@@ -135,27 +152,31 @@ export default function EstateFlow({ C, isDesktop }) {
         <Row gap={8}>
           <Select C={C} value={nodeType} onChange={setNodeType} options={NODE_TYPES.map((t) => ({ value: t.id, label: t.label }))} style={{ padding: '6px 8px', fontSize: 12 }} />
           {tb('+ Box', () => { const n = newNode(nodeType, 700 + (fc.nodes.length % 4) * 40, 380 + (fc.nodes.length % 3) * 40); commit({ ...fc, nodes: [...fc.nodes, n] }); setSel({ kind: 'node', id: n.id }) })}
-          {tb(connect ? 'Click target box…' : 'Connect', () => setConnect(connect ? null : (sel?.kind === 'node' ? sel.id : '__pick')), { primary: !!connect })}
+          {tb(connect ? (connect === '__pick' ? 'Tap the first box…' : 'Tap the target box…') : 'Connect', () => setConnect(connect ? null : (sel?.kind === 'node' ? sel.id : '__pick')), { primary: !!connect })}
           {tb('+ Text', () => { const t = newText(200, 200 + fc.texts.length * 30); commit({ ...fc, texts: [...fc.texts, t] }); setSel({ kind: 'text', id: t.id }) })}
           {tb('+ Timing line', () => { const l = newLine(250 + fc.lines.length * 300); commit({ ...fc, lines: [...fc.lines, l] }); setSel({ kind: 'line', id: l.id }) })}
           {tb('Renumber flows', renumber, { disabled: !fc.edges.length })}
+          {!isDesktop && tb(pan ? 'Edit' : 'Pan', () => { setPan(!pan); setConnect(null) }, { primary: pan })}
+          {tb('−', () => { const i = ZOOMS.findIndex((z) => z >= (zoom || ZOOMS[0])); setZoomW(ZOOMS[Math.max(0, (i < 0 ? ZOOMS.length - 1 : i) - 1)]) }, { ghost: true, disabled: zoom === ZOOMS[0], title: 'Zoom out' })}
+          {tb('+', () => { const i = ZOOMS.findIndex((z) => z > (zoom || ZOOMS[0])); setZoomW(ZOOMS[i < 0 ? ZOOMS.length - 1 : i]) }, { ghost: true, disabled: zoom === ZOOMS[ZOOMS.length - 1], title: 'Zoom in' })}
+          {tb('Fit', () => setZoomW(isDesktop ? null : ZOOMS[0]), { ghost: true })}
           {tb('Undo', undo, { ghost: true, disabled: !history.length })}
           {tb('Delete', del, { ghost: true, disabled: !sel })}
           {!fc.nodes.length && tb('Starter layout', starter, { ghost: true })}
           {fc.nodes.length > 0 && tb('Clear', () => { if (confirm('Clear the whole chart?')) commit(emptyFlow()) }, { ghost: true })}
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: C.t4 }}>{connect ? 'Connect mode: click the source box, then the target box. Esc cancels.' : 'Click to select · drag to move · Delete key removes · ⌘Z undo'}{fc.nodes.length ? ' · this chart goes into the Gap Analysis deck as editable PowerPoint shapes' : ''}</span>
+          <span style={{ marginLeft: 'auto', fontSize: 11, color: C.t4 }}>{connect ? (connect === '__pick' ? 'Connect mode: tap the box the line starts from, then the box it goes to.' : 'Connect mode: now tap the box the line goes to. Tap Connect again to cancel.') : isDesktop ? 'Click to select · drag to move · Delete key removes · ⌘Z undo' : pan ? 'Pan mode: drag to scroll the chart.' : 'Drag boxes with a finger · tap Pan to scroll the chart'}{fc.nodes.length ? ' · this chart goes into the Gap Analysis deck as editable PowerPoint shapes' : ''}</span>
         </Row>
       </Card>
 
       <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? '1fr 300px' : '1fr', gap: 12 }}>
-        <div style={{ border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden', background: `#${BRAND.cream}` }}>
-          <svg ref={svgRef} viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`} style={{ width: '100%', height: 'auto', display: 'block', cursor: connect ? 'crosshair' : drag ? 'grabbing' : 'default', fontFamily: "Calibri, 'Segoe UI', Helvetica, Arial, sans-serif", userSelect: 'none' }}
-            onMouseMove={onMove} onMouseUp={endDrag} onMouseLeave={endDrag} onMouseDown={() => { setSel(null) }}>
+        <div ref={boxRef} style={{ border: `1px solid ${C.border}`, borderRadius: 12, overflowX: zoom ? 'auto' : 'hidden', overflowY: 'hidden', background: `#${BRAND.cream}`, WebkitOverflowScrolling: 'touch' }}>
+          <svg ref={svgRef} viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`} style={{ width: zoom || '100%', maxWidth: zoom ? 'none' : undefined, height: 'auto', display: 'block', cursor: connect ? 'crosshair' : drag ? 'grabbing' : 'default', fontFamily: "Calibri, 'Segoe UI', Helvetica, Arial, sans-serif", userSelect: 'none', WebkitUserSelect: 'none', touchAction: pan ? 'pan-x pan-y' : 'none' }}
+            onPointerMove={onMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag} onPointerDown={() => { setSel(null) }}>
             <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill={`#${BRAND.ink}`} /></marker></defs>
             <rect width={CANVAS.w} height={CANVAS.h} fill={`#${BRAND.cream}`} />
             {/* timing lines */}
             {fc.lines.map((l) => (
-              <g key={l.id} onMouseDown={(e) => startDrag(e, 'line', l.id)} style={{ cursor: 'ns-resize' }}>
+              <g key={l.id} onPointerDown={(e) => startDrag(e, 'line', l.id)} style={{ cursor: 'ns-resize' }}>
                 <line x1={40} y1={l.y} x2={CANVAS.w - 40} y2={l.y} stroke={`#${BRAND.ink}`} strokeWidth={sel?.id === l.id ? 3 : 1.5} strokeDasharray="6 6" />
                 <line x1={40} y1={l.y} x2={CANVAS.w - 40} y2={l.y} stroke="transparent" strokeWidth={16} />
                 {l.label && <text x={48} y={l.y - 6} fontSize={16} fill={`#${BRAND.taupe}`}>{l.label}</text>}
@@ -169,11 +190,11 @@ export default function EstateFlow({ C, isDesktop }) {
               const lx = g.labelAt.x + (e.labelDx || 0), ly = g.labelAt.y + (e.labelDy || 0) - (lab.length - 1) * 9
               return (
                 <g key={e.id}>
-                  <path d={g.d} fill="none" stroke="transparent" strokeWidth={14} onMouseDown={(ev) => { ev.stopPropagation(); setSel({ kind: 'edge', id: e.id }) }} style={{ cursor: 'pointer' }} />
+                  <path d={g.d} fill="none" stroke="transparent" strokeWidth={30} onPointerDown={(ev) => { ev.stopPropagation(); setSel({ kind: 'edge', id: e.id }) }} style={{ cursor: 'pointer' }} />
                   <path d={g.d} fill="none" stroke={isSel ? `#${BRAND.gold}` : `#${BRAND.ink}`} strokeWidth={isSel ? 3 : 2} strokeDasharray={e.style === 'dashed' ? '8 6' : undefined} markerEnd="url(#arrow)" pointerEvents="none" />
-                  {isSel && g.points.length >= 6 && <circle cx={g.elbow.x} cy={g.elbow.y} r={7} fill={`#${BRAND.gold}`} stroke={`#${BRAND.ink}`} onMouseDown={(ev) => startDrag(ev, 'elbow', e.id)} style={{ cursor: 'move' }} />}
+                  {isSel && g.points.length >= 6 && <g onPointerDown={(ev) => startDrag(ev, 'elbow', e.id)} style={{ cursor: 'move' }}><circle cx={g.elbow.x} cy={g.elbow.y} r={24} fill="transparent" /><circle cx={g.elbow.x} cy={g.elbow.y} r={9} fill={`#${BRAND.gold}`} stroke={`#${BRAND.ink}`} /></g>}
                   {lab.length > 0 && (
-                    <g onMouseDown={(ev) => startDrag(ev, 'edgeLabel', e.id)} style={{ cursor: 'move' }}>
+                    <g onPointerDown={(ev) => startDrag(ev, 'edgeLabel', e.id)} style={{ cursor: 'move' }}>
                       <rect x={g.labelAt.horizontal ? lx - 80 : lx - 4} y={ly - 16} width={160} height={lab.length * 18 + 6} fill={isSel ? `#${BRAND.gold}22` : 'transparent'} />
                       <text x={lx} y={ly} fontSize={16} textAnchor={g.labelAt.horizontal ? 'middle' : 'start'} fill={`#${BRAND.ink}`}>{lab.map((t, i) => <tspan key={i} x={lx} dy={i ? 18 : 0}>{t}</tspan>)}</text>
                     </g>
@@ -188,17 +209,17 @@ export default function EstateFlow({ C, isDesktop }) {
               let y = n.y + n.h / 2 - ((total - 1) * (fs + 4)) / 2 + fs * 0.35
               const rows = lines.map((t) => { const r = { t, y, fs }; y += fs + 4; return r })
               return (
-                <g key={n.id} onMouseDown={(e) => startDrag(e, 'node', n.id)} style={{ cursor: connect ? 'crosshair' : 'grab' }}>
+                <g key={n.id} onPointerDown={(e) => startDrag(e, 'node', n.id)} style={{ cursor: connect ? 'crosshair' : 'grab' }}>
                   <rect x={n.x} y={n.y} width={n.w} height={n.h} fill={nodeColor(n)} stroke={isSel || connect === n.id ? `#${BRAND.gold}` : 'none'} strokeWidth={4} />
                   {rows.map((r, i) => <text key={i} x={n.x + n.w / 2} y={r.y} fontSize={r.fs} fontFamily="Georgia, 'Times New Roman', serif" fontWeight="bold" textAnchor="middle" fill={`#${BRAND.cream}`}>{r.t}</text>)}
                   {amt && <text x={n.x + n.w / 2} y={y} fontSize={fs - 2} fontFamily="Georgia, 'Times New Roman', serif" fontWeight="bold" textAnchor="middle" fill={`#${BRAND.cream}`}>{amt}</text>}
-                  {isSel && <rect x={n.x + n.w - 12} y={n.y + n.h - 12} width={12} height={12} fill={`#${BRAND.gold}`} onMouseDown={(e) => startDrag(e, 'resize', n.id)} style={{ cursor: 'nwse-resize' }} />}
+                  {isSel && <g onPointerDown={(e) => startDrag(e, 'resize', n.id)} style={{ cursor: 'nwse-resize' }}><rect x={n.x + n.w - 30} y={n.y + n.h - 30} width={42} height={42} fill="transparent" /><rect x={n.x + n.w - 14} y={n.y + n.h - 14} width={14} height={14} fill={`#${BRAND.gold}`} /></g>}
                 </g>
               )
             })}
             {/* free text */}
             {fc.texts.map((t) => (
-              <g key={t.id} onMouseDown={(e) => startDrag(e, 'text', t.id)} style={{ cursor: 'move' }}>
+              <g key={t.id} onPointerDown={(e) => startDrag(e, 'text', t.id)} style={{ cursor: 'move' }}>
                 <text x={t.x} y={t.y} fontSize={t.size || 20} fill={`#${t.color || BRAND.ink}`} fontWeight={t.bold ? 'bold' : 'normal'} fontStyle={t.italic ? 'italic' : 'normal'} style={{ outline: sel?.id === t.id ? `2px dashed #${BRAND.gold}` : 'none' }}>
                   {String(t.text || '').split('\n').map((l, i) => <tspan key={i} x={t.x} dy={i ? (t.size || 20) * 1.2 : 0}>{l || ' '}</tspan>)}
                 </text>
