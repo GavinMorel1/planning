@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { supabase, SUPABASE_ENABLED } from './supabase'
 import { idbPut, idbGet, idbDel } from './idb'
 import { DEFAULT_SETTINGS } from '../data/defaults'
+import { CASE_STUDIES } from '../data/caseStudies'
 import { uid, nowIso, today } from './util'
 import { canEdit, denyEdit } from './permissions'
 
@@ -20,7 +21,7 @@ export function newFamily(name = 'New Family') {
     balanceSheet: { assets: [], liabilities: [] },
     estateTax: { s1: { creditUsed: 0, gstUsed: 0 }, s2: { creditUsed: 0, gstUsed: 0 } },
     goals: [], documents: {}, recommendations: [], deadlines: [], notes: '',
-    assessment: { date: today(), incomeMonthly: '', clarityNetWorth: '', protectionPct: '100%', retirementCashNeed: '', cashOnHand: '', cashGrowthPct: 3, dividendPct: 60, growthPct: 30, cashPct: 10, portfolioTotal: '', potentialReturn: '', annualReturn: '', dividendYield: '', gainPct: '', gainAmt: '', lossPct: '', lossAmt: '', numbersSlide: 'firm', nextStepVariant: 'A', caseStudies: [], scorecard: { innovation: '', inspiration: '', infrastructure: '' } },
+    assessment: { date: today(), incomeMonthly: '', clarityNetWorth: '', protectionPct: '100%', retirementCashNeed: '', cashOnHand: '', cashGrowthPct: 3, dividendPct: 60, growthPct: 30, cashPct: 10, portfolioTotal: '', potentialReturn: '', annualReturn: '', dividendYield: '', gainPct: '', gainAmt: '', lossPct: '', lossAmt: '', numbersSlide: 'firm', nextStepVariant: 'B', caseStudies: CASE_STUDIES.map((c) => c.id), scorecard: { innovation: '', inspiration: '', infrastructure: '' } },
     gapMeta: { date: today(), topOfMind: '', includeInvestmentSlides: true, includeToolPages: true },
     flowchart: null, presentations: [],
     journey: { manual: {}, track: 'auto' },

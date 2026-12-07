@@ -46,9 +46,11 @@ export function matthew(pptx, part, icon) {
 // Prints the sections the planner ticked in the calculator (src/lib/numbersCalc.ts), 1 to 8 boxes laid out evenly.
 // Defaults: under-$5M 1, 5, 6, 8; $5M+ 1, 4, 5, 6, 8.
 const NUM_LABELS = {
-  1: ['Increased Lifetime', 'Generosity'], 2: ['Reduction in', 'Income Taxes'], 3: ['Reduction of', 'Capital Gains Taxes'], 4: ['Reduction of', 'Estate Taxes'],
-  5: ['Inheritance Moved', 'into Lifetime'], 6: ['Wealth Failure after', 'First Generation*'], 7: ['Wealth Failure in', '3rd Generation*'], 8: ['Investment', 'Performance**'],
+  1: ['Increase in Lifetime', 'Generosity'], 2: ['Reduction in', 'Income Taxes'], 3: ['Reduction of', 'Capital Gains Taxes'], 4: ['Reduction of', 'Estate Taxes'],
+  5: ['Inheritance Moved', 'into Lifetime'], 6: ['Family Capital Failure', 'After First Generation*'], 7: ['Family Capital Failure', 'in 3rd Generation*'], 8: ['Potential Portfolio', 'Performance**'],
 }
+// Small grey source lines printed under the label of the boxes that carry a footnote mark.
+const NUM_NOTES = { 6: '*NY Post, April 2017', 7: '*NY Post, April 2017', 8: '**2% net over index' }
 export function numbersLayout(count) {
   const left = 0.55, right = 9.2
   const w = count <= 5 ? 1.58 : Math.round(((right - left - 0.1 * (count - 1)) / count) * 1000) / 1000
@@ -72,6 +74,7 @@ export function numbers4(pptx, settings, a, f, nw, over5 = false) {
     rect(s, pptx, x - 0.05, 1.04, 0.05, 3.55, red ? B.red : B.navy, kit.outlines ? st('000000', 1) : undefined)
     T(s, sec.pctLabel, x + 0.06, small ? 1.5 : 1.46, w - 0.08, { fontFace: H, fontSize: small ? 18 : 28, color: red ? B.red : B.navy })
     NUM_LABELS[id].forEach((ln, q) => T(s, ln, x + 0.06, small ? 2.05 + q * 0.17 : 2.15 + q * 0.21, w - 0.08, { fontFace: H, fontSize: small ? 7.5 : 10, color: B.navy }))
+    if (NUM_NOTES[id]) T(s, NUM_NOTES[id], x + 0.06, small ? 2.05 + NUM_LABELS[id].length * 0.17 + 0.06 : 2.15 + NUM_LABELS[id].length * 0.21 + 0.06, w - 0.08, { fontSize: small ? 6 : 7.5, color: '6A6A6A' })
     arrow(s, pptx, small ? x + 0.07 : x + w - 0.25, small ? 3.92 : 4.25, sec.dir === 'up', small ? 0.15 : 0.19, '3A4070')
     T(s, fmtUsd(Math.round(sec.value)), x + 0.06, 4.25, small ? w - 0.06 : w - 0.4, { fontSize: small ? 10 : 16, bold: true, color: red ? B.red : B.navy2, align: 'left' })
   })

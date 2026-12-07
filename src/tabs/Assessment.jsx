@@ -14,6 +14,7 @@ const SLIDES_U5 = [
   ['matthew25', 'Matthew 25 parable (2 slides)'], ['income', 'Income · Clarity · Protection'], ['inspiration', 'Inspiration partners'],
   ['values', 'Values screening'], ['convictions', 'Conviction-based decisions (logos)'], ['pies', 'Ownership allocation pies'],
   ['audit', 'Performance audit (current vs potential)'], ['fees', 'Our Fees'],
+  ['lensRecap', 'Owner’s Lens recap (second current vs proposed slide, after Income)'], ['processRecap', 'Our Process recap (before Our Fees)'],
 ]
 
 // Shrink an uploaded logo to a small PNG data URL so the family record stays light.
@@ -81,7 +82,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
             </Row>
           </div>
           <div style={{ fontSize: 12.5, color: C.t3, lineHeight: 1.6, flex: 1, minWidth: 240 }}>
-            {under ? '32 slides: parable, owner’s lens, values screening, conviction logos, pies, performance audit and fees are included. Switch off any optional slide in the checklist.' : '28 slides: the standard $5M+ Assessment with the Gap Analysis next step, gap summary and Blueprint scope.'}
+            {under ? '39 slides: parable, owner’s lens, conviction logos, income, values screening, pies, performance audit, process recap and fees are included. Switch off any optional slide in the checklist.' : '41 slides with all four case studies: parable, owner’s lens, inspiration, values screening, conviction logos, pies, performance audit and fees, then the Gap Analysis next step, gap summary and Blueprint scope. Switch off any optional slide in the checklist.'}
             {' '}Net worth {fmtUsd(nw, { compact: true })}{f.tier === 'under5' && !under ? ' · this family is flagged under $5M but is set to the $5M+ deck' : ''}.
           </div>
         </Row>
@@ -94,7 +95,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
           <Card C={C}>
             <Eyebrow C={C}>Cover</Eyebrow>
             <Grid cols={2} gap={10}>
-              <Field C={C} label="Presentation date" hint={under ? '' : 'Prints as "Presented | March 3rd, 2026"'}><Input C={C} type="date" value={a.date} onChange={(v) => set('date', v)} /></Field>
+              <Field C={C} label="Presentation date" hint='Prints as "Presented | March 3rd, 2026"'><Input C={C} type="date" value={a.date} onChange={(v) => set('date', v)} /></Field>
               <Field C={C} label="Cover name line" hint='Prints under the title. Blank = spouse names. e.g. "Mr. and Mrs. Abrams"'><Input C={C} value={a.coverName} onChange={(v) => set('coverName', v)} placeholder="Mr. and Mrs. ______" /></Field>
               <Field C={C} label="Family short name" hint='Used in "NAME Family Capital Assessment" titles'><Input C={C} value={a.familyShort} onChange={(v) => set('familyShort', v)} placeholder={(f.name || '').replace(/^The /, '').replace(/ Family$/, '')} /></Field>
             </Grid>
@@ -123,7 +124,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
               {money('Growth %', 'growthPct', '23.8')}
               {money('Bonds %', 'bondsPct', '19.5')}
               {money('Cash %', 'cashPct', '1.1')}
-              {under && money('Other %', 'otherPct', '0', 'Pie chart only')}
+              {money('Other %', 'otherPct', '0', 'Pie chart only')}
             </Grid>
             <Row gap={8} style={{ marginTop: 10 }}>
               <Pill C={C} color={Math.abs(split - 100) < 0.5 ? C.up : C.dn}>Split totals {split.toFixed(1)}%</Pill>
@@ -147,7 +148,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
           {(
             <Card C={C}>
               <Eyebrow C={C}>Ownership pies · current portfolio</Eyebrow>
-              {under && <Check C={C} checked={slideOn('pies')} onChange={(v) => setSlide('pies', v)} label="Include the Ownership Allocation slide" />}
+              <Check C={C} checked={slideOn('pies')} onChange={(v) => setSlide('pies', v)} label="Include the Ownership Allocation slide" />}
               <Grid cols={4} gap={10} style={{ marginTop: 10 }}>
                 {['stocks', 'bonds', 'cash', 'other'].map((k) => <Field key={k} C={C} label={`${k} %`}><Input C={C} value={a.currentAlloc?.[k]} onChange={(v) => set('currentAlloc', { ...(a.currentAlloc || {}), [k]: v })} placeholder="0" /></Field>)}
               </Grid>
@@ -173,7 +174,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
                 {money('Current dividend yield %', 'curDividendYield', '1.84')}
                 {money('Current total return %', 'curTotalReturn', '5.16')}
               </Grid>
-              {under && <Check C={C} checked={slideOn('audit')} onChange={(v) => setSlide('audit', v)} label="Include the Performance Audit slide" />}</>}
+              <Check C={C} checked={slideOn('audit')} onChange={(v) => setSlide('audit', v)} label="Include the Performance Audit slide" />}</>}
           </Card>
           <Card C={C}>
             <Eyebrow C={C}>Lifeboat Drill (95% range, 6 months)</Eyebrow>
@@ -190,23 +191,20 @@ export default function Assessment({ C, isDesktop, setTab }) {
           <Card C={C}>
             <Eyebrow C={C}>Owner's lens scorecard (out of 10)</Eyebrow>
             <div style={{ fontSize: 11.5, color: C.t4, marginBottom: 8 }}>Type a score in each box. The gold bar under it fills to that score on the slide. A blank box prints a dash and an empty bar.</div>
-            {under ? (
-              <Field C={C} label="Layout"><Select C={C} value={a.lensMode || 'compare'} onChange={(v) => set('lensMode', v)} options={[{ value: 'compare', label: 'Current vs proposed (one slide)' }, { value: 'single', label: 'Proposed only (one slide)' }, { value: 'both', label: 'Both slides' }]} style={{ width: '100%' }} /></Field>
-            ) : (<>
-              <SectionLabel C={C}>Slide 9 · An Owner's Lens (three boxes)</SectionLabel>
-              <Grid cols={3} gap={10}>{['innovation', 'inspiration', 'infrastructure'].map((k) => <Field key={k} C={C} label={k}><Input C={C} value={a.scorecardOverview?.[k]} onChange={(v) => set('scorecardOverview', { ...(a.scorecardOverview || {}), [k]: v })} placeholder="6.2" /></Field>)}</Grid>
-              <div style={{ fontSize: 11.5, color: C.t4, marginTop: 6 }}>If left empty this slide uses the proposed scores below.</div>
-            </>)}
-            <SectionLabel C={C}>{under ? 'Current portfolio' : 'Slide 10 · Current portfolio'}</SectionLabel>
+            {under && <Field C={C} label="Layout"><Select C={C} value={a.lensMode || 'both'} onChange={(v) => set('lensMode', v)} options={[{ value: 'compare', label: 'Current vs proposed (one slide)' }, { value: 'single', label: 'Three boxes only (one slide)' }, { value: 'both', label: 'Both slides' }]} style={{ width: '100%' }} /></Field>}
+            <SectionLabel C={C}>An Owner's Lens (three boxes)</SectionLabel>
+            <Grid cols={3} gap={10}>{['innovation', 'inspiration', 'infrastructure'].map((k) => <Field key={k} C={C} label={k}><Input C={C} value={a.scorecardOverview?.[k]} onChange={(v) => set('scorecardOverview', { ...(a.scorecardOverview || {}), [k]: v })} placeholder="6.2" /></Field>)}</Grid>
+            <div style={{ fontSize: 11.5, color: C.t4, marginTop: 6 }}>If left empty this slide uses the proposed scores below.</div>
+            <SectionLabel C={C}>Current portfolio</SectionLabel>
             <Grid cols={3} gap={10}>{['innovation', 'inspiration', 'infrastructure'].map((k) => <Field key={k} C={C} label={k}><Input C={C} value={a.scorecardCurrent?.[k]} onChange={(v) => set('scorecardCurrent', { ...(a.scorecardCurrent || {}), [k]: v })} placeholder="7.9" /></Field>)}</Grid>
-            <SectionLabel C={C}>{under ? 'Proposed holdings' : 'Slide 10 · Proposed holdings'}</SectionLabel>
+            <SectionLabel C={C}>Proposed holdings</SectionLabel>
             <Grid cols={3} gap={10}>{['innovation', 'inspiration', 'infrastructure'].map((k) => <Field key={k} C={C} label={k}><Input C={C} value={a.scorecard?.[k]} onChange={(v) => set('scorecard', { ...(a.scorecard || {}), [k]: v })} placeholder="8.8" /></Field>)}</Grid>
           </Card>
-          {under && <Card C={C}>
+          <Card C={C}>
             <Eyebrow C={C}>Optional slides</Eyebrow>
-            <Grid cols={1} gap={6}>{SLIDES_U5.map(([k, l]) => <Check key={k} C={C} checked={slideOn(k)} onChange={(v) => setSlide(k, v)} label={l} />)}</Grid>
-          </Card>}
-          {under && <Card C={C}>
+            <Grid cols={1} gap={6}>{SLIDES_U5.filter(([k]) => under || !['income', 'lensRecap', 'processRecap'].includes(k)).map(([k, l]) => <Check key={k} C={C} checked={slideOn(k)} onChange={(v) => setSlide(k, v)} label={l} />)}</Grid>
+          </Card>
+          <Card C={C}>
             <Eyebrow C={C}>Values screening</Eyebrow>
             <Row gap={10}><Field C={C} label="Funds screened"><Input C={C} value={values.funds} onChange={(v) => set('values', { ...values, funds: v })} placeholder="10" /></Field><Field C={C} label="Funds with any exposure"><Input C={C} value={values.flagged} onChange={(v) => set('values', { ...values, flagged: v })} placeholder="2" /></Field></Row>
             {(values.categories || []).map((c, i) => (
@@ -218,8 +216,8 @@ export default function Assessment({ C, isDesktop, setTab }) {
             ))}
             <Btn C={C} small style={{ marginTop: 10 }} onClick={() => set('values', { ...values, categories: [...(values.categories || []), { name: '', count: '' }] })}>+ Category</Btn>
             <div style={{ fontSize: 11.5, color: C.t4, marginTop: 8 }}>From the Paradiem Values Screening Report. Leave empty to skip the slide.</div>
-          </Card>}
-          {under && <Card C={C}>
+          </Card>
+          <Card C={C}>
             <Eyebrow C={C}>Conviction-based decisions (up to 4 companies)</Eyebrow>
             {convictions.map((c, i) => (
               <Row key={i} gap={8} style={{ marginTop: i ? 8 : 0 }}>
@@ -230,7 +228,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
               </Row>
             ))}
             {convictions.length < 4 && <Btn C={C} small style={{ marginTop: 10 }} onClick={() => set('convictions', [...convictions, { name: '', action: 'buy' }])}>+ Company</Btn>}
-          </Card>}
+          </Card>
         </Grid>
       )}
 
@@ -262,7 +260,7 @@ export default function Assessment({ C, isDesktop, setTab }) {
             <div style={{ marginTop: 10 }}><Field C={C} label="Fee override $" hint="Leave blank to use the calculated fee. The reference deck for under-$5M families shows a flat engagement amount."><Input C={C} value={a.gapFeeOverride} onChange={(v) => set('gapFeeOverride', v)} placeholder={String(gapFeeCalc)} /></Field></div>
             <div style={{ fontSize: 11.5, color: C.t4, marginTop: 6 }}>{fs.gapAnalysis.bps} bps of net worth, {fmtUsd(fs.gapAnalysis.min)}–{fmtUsd(fs.gapAnalysis.max)}. {fs.note}</div>
           </Card>
-          {under && (
+          {(
             <Card C={C}>
               <Eyebrow C={C}>Our Fees slide</Eyebrow>
               <Check C={C} checked={slideOn('fees')} onChange={(v) => setSlide('fees', v)} label="Include the Our Fees slide" />

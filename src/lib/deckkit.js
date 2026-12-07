@@ -158,7 +158,7 @@ export function twoKinds(pptx, { v2 = false } = {}) {
   eyebrow(s, 'Return on intention', { x: 0.42, y: 2.98, w: 3.6, h: 0.2, fontSize: 9 })
   georgia(s, 'Preparing the Family for the Money', { x: 0.42, y: 3.25, w: 3.6, h: 0.28, fontSize: 13, color: B.white })
   calibri(s, 'Where we go further.', { x: 0.42, y: 3.57, w: 3.6, h: 0.25, fontSize: 10, color: B.creamText })
-  if (v2) ['Strong financial returns don\'t', 'necessarily create the family future', 'you envision.'].forEach((t, k) => georgia(s, t, { x: 5.00, y: 1.31 + k * 0.435, w: 4.6, h: 0.4, fontSize: 20 }))
+  if (v2) ['Strong financial returns don\'t', 'necessarily create the family', 'future you envision.'].forEach((t, k) => georgia(s, t, { x: 5.00, y: 1.31 + k * 0.435, w: 4.6, h: 0.4, fontSize: 20, wrap: false }))
   else { georgia(s, 'You can have strong returns...', { x: 5.00, y: 1.53, w: 4.8, h: 0.4, fontSize: 20 }); georgia(s, 'and still fail your family long-term.', { x: 5.00, y: 1.96, w: 4.8, h: 0.4, fontSize: 20 }) }
   hline(s, pptx, 5.00, 2.72, 3.5, B.navy, 1)
 }
@@ -182,8 +182,8 @@ const richLine = (s, runs, o) => s.addText(runs.map(([text, opt]) => ({ text, op
 export function futureEnvisions(pptx) {
   const s = altBase(pptx)
   bold10(s, 'The future your family envisions', 0.60, 0.33, { color: B.gold })
-  georgia(s, 'Are your financial priorities aligned with the', { x: 0.60, y: 0.55, w: 8.6, h: 0.5, fontSize: 28, color: NAVY2, valign: 'middle' })
-  richLine(s, [['future you ', { fontSize: 28, color: NAVY2 }], ['envision?', { fontSize: 28, color: B.gold, italic: true }]], { x: 0.60, y: 1.00, w: 8.6, h: 0.5 })
+  georgia(s, 'Are your financial priorities aligned', { x: 0.60, y: 0.55, w: 8.6, h: 0.5, fontSize: 28, color: NAVY2, valign: 'middle', wrap: false })
+  richLine(s, [['with the future you ', { fontSize: 28, color: NAVY2 }], ['envision?', { fontSize: 28, color: B.gold, italic: true }]], { x: 0.60, y: 1.00, w: 8.6, h: 0.5 })
   hline(s, pptx, 0.60, 1.62, 1.20, B.gold, 2)
   bold10(s, ['Peace', 'Abundance', 'Impact'].join(MID).toUpperCase(), 0.60, 1.88)
   rect(s, pptx, 0.60, 2.30, 8.80, 1.95, CARD, { color: EDGE2, width: 0.75 })
@@ -199,7 +199,7 @@ export function misplacedPriorities(pptx) {
   const s = altBase(pptx)
   bold10(s, 'Misplaced priorities magnify missed possibilities', 0.60, 0.33, { color: B.gold })
   rect(s, pptx, 0.60, 1.55, 0.06, 2.10, B.gold)
-  ;['The financial system has taught families how to', 'manage their wealth, but too often fails to help', 'them define what their wealth is meant to', 'accomplish.'].forEach((t, i) => georgia(s, t, { x: 0.95, y: 1.64 + i * 0.475, w: 8.4, h: 0.5, fontSize: 26, italic: true, color: NAVY2, valign: 'middle' }))
+  ;['The financial system has taught families', 'how to manage their wealth, but too often', 'fails to help them define what their wealth', 'is meant to accomplish.'].forEach((t, i) => georgia(s, t, { x: 0.95, y: 1.64 + i * 0.475, w: 8.4, h: 0.5, fontSize: 26, italic: true, color: NAVY2, valign: 'middle', wrap: false }))
 }
 
 export function intentionCompare(pptx) {
@@ -222,9 +222,11 @@ export function intentionCompare(pptx) {
 export function possibilitiesOfAlignment(pptx) {
   const s = altBase(pptx)
   bold10(s, 'The possibilities of alignment', 0.60, 0.33, { color: B.gold })
-  georgia(s, 'What opportunities might become possible', { x: 0.5, y: 1.42, w: 9, h: 0.5, fontSize: 30, color: NAVY2, align: 'center', valign: 'middle' })
-  georgia(s, 'when we begin aligning financial decisions with', { x: 0.5, y: 1.95, w: 9, h: 0.5, fontSize: 30, color: NAVY2, align: 'center', valign: 'middle' })
-  georgia(s, 'what matters most to your family?', { x: 0.5, y: 2.47, w: 9, h: 0.5, fontSize: 30, color: B.gold, italic: true, align: 'center', valign: 'middle' })
+  const line = (y, runs) => s.addText(runs.map(([text, o]) => ({ text, options: { fontFace: H, fontSize: 30, ...o } })), { x: 0.5, y, w: 9, h: 0.5, margin: 0, align: 'center', valign: 'middle', wrap: false })
+  line(1.23, [['What opportunities might become', { color: NAVY2 }]])
+  line(1.75, [['possible when we begin aligning', { color: NAVY2 }]])
+  line(2.28, [['financial decisions with ', { color: NAVY2 }], ['what matters', { color: B.gold, italic: true }]])
+  line(2.80, [['most to your family?', { color: B.gold, italic: true }]])
   hline(s, pptx, 4.40, 3.55, 1.20, B.gold, 2)
   bold10(s, ['Peace', 'Abundance', 'Impact'].join(MID).toUpperCase(), 0.5, 3.85, { w: 9, align: 'center', color: NAVY2 })
 }
@@ -282,13 +284,13 @@ export function philosophy(pptx) {
   hline(s, pptx, LM, 3.60, 1.2, B.gold, 1.5)
   s.addText([{ text: 'The distinction matters. Investors react to markets. Owners build', options: { breakLine: true } }, { text: 'enduring value with conviction.' }], { x: LM, y: 3.90 - 0.03, w: 5, h: 0.6, margin: 0, valign: 'top', wrap: false, fontFace: F, fontSize: 12, color: B.text, lineSpacing: 20.9 })
 }
-export function principles(pptx, order = 'over5') {
+export function principles(pptx, order = 'researchFirst') {
   const s = base(pptx, { bar: false, footLeft: INVEST_FOOT })
   header(s, pptx, 'The three principles', '3 Principles of Family Capital Investment')
   const cols = [['01', ['Think Like', 'an Owner'], 'Excellence evaluation', [['Innovation', ['Creating products/services that benefit', 'consumers?']], ['Inspiration', ['Driven by legacy purpose contributing to human', 'flourishing?']], ['Infrastructure', ['Solid foundation of sound business practices and', 'structure?']]]],
     ['02', ['Simplicity Over', 'Complexity'], 'Our ownership strategies', [['25 Stock Dividend Strategy', ['Income-focused ownership of 25 high-quality', 'companies.']], ['25 Stock Growth Strategy', ['Growth-focused ownership of 25 high-conviction', 'companies.']], ['Research-backed', ['Quality over quantity — conviction over', 'diversification.']]]],
     ['03', ['Research Reveals', 'Opportunities'], 'Conviction-based decisions', [['Deep Analysis', ['Fundamental research uncovers businesses', 'others may overlook.']], ['Un-Common Sense', ['Current economic environments guide decisions', 'and allocations.']], ['Clear Entry/Exit', ['Defined criteria for when to act — and when to', 'hold.']]]]]
-  if (order === 'under5') { const r = [cols[0], cols[2], cols[1]]; r.forEach((c, i) => { c[0] = `0${i + 1}` }); cols.splice(0, 3, ...r) }
+  if (order !== 'over5') { const r = [cols[0], cols[2], cols[1]]; r.forEach((c, i) => { c[0] = `0${i + 1}` }); cols.splice(0, 3, ...r) }
   cols.forEach(([n, t, e, items], i) => {
     const x = [0.45, 3.63, 6.81][i], y = 1.58, w = 2.95, h = 3.28, tx = x + 0.18
     rect(s, pptx, x, y, w, h, i === 0 ? B.bg : B.tile2, { color: B.tileBorder, width: 0.5 })

@@ -43,6 +43,9 @@ async function buildAssessmentDeck(f, settings) {
   const fs = settings.feeSchedule || DEFAULT_FEE_SCHEDULE
   const nw = num(a.clarityNetWorth) || netWorthOf(f)
   const hasScores = (o) => o && ['innovation', 'inspiration', 'infrastructure'].some((k) => o[k] !== '' && o[k] != null)
+  const on = (k) => a.slides?.[k] !== false
+  const [icon, insp1, insp2] = await Promise.all([asDataUrl('deck/gold-bars.png'), asDataUrl('deck/inspire-insight.png'), asDataUrl('deck/bowyer-corporate-engagement.png')])
+  const conv = await convictionList(a)
   cover(pptx, logo, 'Family Capital Assessment', a.coverName || coupleName(f), a.date)
   disclosures(pptx)
   framework(pptx, { tiles: true })
@@ -53,30 +56,42 @@ async function buildAssessmentDeck(f, settings) {
   U.numbers4(pptx, settings, a, f, nw, true)
   philosophy(pptx)
   principles(pptx)
+  if (on('matthew25')) { U.matthew(pptx, 1, icon); U.matthew(pptx, 2, icon) }
   U.lensSingle(pptx, hasScores(a.scorecardOverview) ? a.scorecardOverview : a.scorecard, true)
   U.lensCompare(pptx, a.scorecardCurrent, a.scorecard, true)
-  if (num(a.currentAlloc?.stocks) + num(a.currentAlloc?.bonds) + num(a.currentAlloc?.cash) + num(a.currentAlloc?.other) > 0 || num(a.dividendPct) + num(a.growthPct) > 0) U.pies(pptx, a)
-  perfTable(pptx, 'growth', settings.performance)
+  if (on('inspiration')) U.inspiration(pptx, [insp1, insp2])
+  if (on('values') && (a.values?.categories || []).some((c) => c.name)) U.valuesScreen(pptx, a.values)
+  if (on('convictions') && conv.length) U.convictions(pptx, conv)
   U.dividendStats(pptx, settings.performance, { indent: true })
+  perfTable(pptx, 'growth', settings.performance)
+  if (on('pies') && (num(a.currentAlloc?.stocks) + num(a.currentAlloc?.bonds) + num(a.currentAlloc?.cash) + num(a.currentAlloc?.other) > 0 || num(a.dividendPct) + num(a.growthPct) > 0)) U.pies(pptx, a)
   U.ownership(pptx, a, f)
   cashNeeds(pptx, a)
   buyOption(pptx)
-  U.audit(pptx, a)
+  if (on('audit')) U.audit(pptx, a)
   proposedPerf(pptx, a, f.name)
   lifeboat(pptx, a, f.name)
   U.numbers4(pptx, settings, a, f, nw, true)
+  if (on('fees')) { const aum = num(a.feeAum) || num(a.portfolioTotal); U.fees(pptx, a, fs, aum, blendedAumRate(aum, fs)) }
   const fee = num(a.gapFeeOverride) || gapFee(netWorthOf(f), fs)
   nextStep(pptx, 'nextStepOver5', fee, 'Family Capital Gap Analysis')
   gapSummary(pptx, f.goals || [], { override: { met: a.gapMet, missed: a.gapMissed, total: a.gapTotal, cost: a.gapCost } })
   blueprint(pptx)
-  const picked = Array.isArray(a.caseStudies) && a.caseStudies.length ? a.caseStudies : []
+  const picked = Array.isArray(a.caseStudies) ? a.caseStudies : CASE_STUDIES.map((c) => c.id)
   for (const id of picked) { const cs = CASE_STUDIES.find((c) => c.id === id); if (cs) caseStudy(pptx, cs) }
   await teamSlides(pptx, settings.roster)
   pathForward(pptx, [['Schedule Kick-Off call for your Family Capital Gap Analysis', `${fmtUsd(fee)} Investment`], ['Provide Documents, Complete Surveys, Participate in 90-minute Initial Retreat', 'Data Gathering'], ['Receive Your Family Capital Gap Analysis', 'Estimated 2 weeks after step 2 complete']])
   return pptx.write({ outputType: 'blob' })
 }
 
-// The under-$5M deck (32 slides in the reference). Optional slides can be switched off in the Assessment tab.
+/** Conviction-based decisions: companies with their logo and its pixel size (for fitting it in the frame). */
+async function convictionList(a) {
+  const out = []
+  for (const c of (a.convictions || [])) if (c.name || c.logo) { const d = c.logo ? await imageDims(c.logo) : null; out.push({ ...c, w: d?.w, h: d?.h }) }
+  return out
+}
+
+// The under-$5M deck (39 slides in the December reference; optional ones can be switched off in the Assessment tab). Optional slides can be switched off in the Assessment tab.
 async function buildAssessmentUnder5(pptx, f, settings) {
   const logo = await logoData()
   const a = f.assessment || {}
@@ -84,36 +99,42 @@ async function buildAssessmentUnder5(pptx, f, settings) {
   const nw = num(a.clarityNetWorth) || netWorthOf(f)
   const on = (k) => a.slides?.[k] !== false
   const [icon, insp1, insp2] = await Promise.all([asDataUrl('deck/gold-bars.png'), asDataUrl('deck/inspire-insight.png'), asDataUrl('deck/bowyer-corporate-engagement.png')])
-  K.coverOld(pptx, logo, 'Family Capital Assessment', a.coverName || coupleName(f), longDate(a.date))
+  const conv = await convictionList(a)
+  const hasAudit = a.curAnnualReturn || a.curDividendYield || a.curTotalReturn
+  const hasPies = Object.values(a.currentAlloc || {}).some((v) => num(v) > 0)
+  const hasValues = (a.values?.categories || []).some((c) => c.name)
+  const hasScores = (o) => o && ['innovation', 'inspiration', 'infrastructure'].some((k) => o[k] !== '' && o[k] != null)
+  const lens = a.lensMode || 'both'
+  K.cover(pptx, logo, 'Family Capital Assessment', a.coverName || coupleName(f), a.date)
   disclosures(pptx)
   framework(pptx, { tiles: false })
+  framework(pptx, { tiles: true })
   twoKinds(pptx, { v2: true })
   K.futureEnvisions(pptx); K.misplacedPriorities(pptx); K.intentionCompare(pptx)
   processSlide(pptx, 1)
   K.possibilitiesOfAlignment(pptx)
+  U.numbers4(pptx, settings, a, f, nw)
+  philosophy(pptx)
   K.kit.next = { bg: 'FFFFFF', footLeft: INVEST_FOOT }; principles(pptx, 'under5')
   if (on('matthew25')) { U.matthew(pptx, 1, icon); U.matthew(pptx, 2, icon) }
-  U.numbers4(pptx, settings, a, f, nw)
-  if (on('income')) incomeClarity(pptx, a, f.name)
-  philosophy(pptx)
-  const lens = a.lensMode || 'compare'
-  if (lens === 'single' || lens === 'both') U.lensSingle(pptx, a.scorecard)
+  if (lens === 'single' || lens === 'both') U.lensSingle(pptx, hasScores(a.scorecardOverview) ? a.scorecardOverview : a.scorecard)
   if (lens === 'compare' || lens === 'both') U.lensCompare(pptx, a.scorecardCurrent, a.scorecard)
   if (on('inspiration')) U.inspiration(pptx, [insp1, insp2])
-  if (on('values') && (a.values?.categories || []).some((c) => c.name)) U.valuesScreen(pptx, a.values)
-  const conv = []
-  for (const c of (a.convictions || [])) if (c.name || c.logo) { const d = c.logo ? await imageDims(c.logo) : null; conv.push({ ...c, w: d?.w, h: d?.h }) }
   if (on('convictions') && conv.length) U.convictions(pptx, conv)
+  cashNeeds(pptx, a)
+  U.ownership(pptx, a, f, { under: true })
+  buyOption(pptx)
   U.dividendStats(pptx, settings.performance)
   perfTable(pptx, 'growth', settings.performance)
-  U.ownership(pptx, a, f, { under: true })
-  if (on('pies') && Object.values(a.currentAlloc || {}).some((v) => num(v) > 0)) U.pies(pptx, a)
-  cashNeeds(pptx, a)
-  buyOption(pptx)
-  if (on('audit') && (a.curAnnualReturn || a.curDividendYield || a.curTotalReturn)) U.audit(pptx, a)
-  U.proposedPerf5(pptx, a, f, settings.copy?.riskDisclosure || COPY.riskDisclosure)
-  lifeboat(pptx, a, f.name)
   U.numbers4(pptx, settings, a, f, nw)
+  U.proposedPerf5(pptx, a, f, settings.copy?.riskDisclosure || COPY.riskDisclosure)
+  if (on('income')) incomeClarity(pptx, a, f.name)
+  if (on('lensRecap') && lens !== 'single') U.lensCompare(pptx, a.scorecardCurrent, a.scorecard)
+  if (on('values') && hasValues) U.valuesScreen(pptx, a.values)
+  if (on('pies') && hasPies) U.pies(pptx, a)
+  if (on('audit') && hasAudit) U.audit(pptx, a)
+  lifeboat(pptx, a, f.name)
+  if (on('processRecap')) processSlide(pptx, 1)
   if (on('fees')) { const aum = num(a.feeAum) || num(a.portfolioTotal); U.fees(pptx, a, fs, aum, blendedAumRate(aum, fs)) }
   const fee = num(a.gapFeeOverride) || gapFee(netWorthOf(f), fs)
   K.kit.next = { footSize: 'x7' }; nextStep(pptx, a.nextStepVariant === 'A' ? 'nextStepUnder5A' : 'nextStepUnder5B', fee, 'Family Capital Gap Analysis & Blueprint')

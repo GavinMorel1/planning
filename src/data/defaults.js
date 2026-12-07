@@ -3,18 +3,18 @@ import { DEFAULT_RATES } from '../lib/numbersCalc'
 import { DEFAULT_JOURNEY } from '../lib/journey'
 
 export const DEFAULT_ROSTER = [
-  { name: 'Eric L. Dunavant', title: 'Founder & President', photo: 'headshots/eric-l-dunavant.png' },
-  { name: 'Drew Brown', title: 'CEO', photo: 'headshots/drew-brown.png' },
-  { name: 'Chris Callahan', title: 'Director of Relationship Management', photo: 'headshots/chris-callahan.png' },
+  { name: 'Eric L. Dunavant', title: 'Founder & CEO', photo: 'headshots/eric-l-dunavant.png' },
+  { name: 'Chris Harrington', title: 'President', photo: 'headshots/chris-harrington.png' },
+  { name: 'Drew Brown', title: 'Director of Relationship Management', photo: 'headshots/drew-brown.png' },
   { name: 'Ray Marie Fenger', title: 'Chief Compliance Officer & Director of Operations', photo: 'headshots/ray-marie-fenger.png' },
   { name: 'Dani Wauchope', title: 'Chief Planning Strategist', photo: 'headshots/dani-wauchope.png' },
   { name: 'Carl Drury', title: 'Senior Planning Strategist', photo: 'headshots/carl-drury.png' },
   { name: 'Thea Lowery', title: 'Chief Relational Strategist', photo: 'headshots/thea-lowery.png' },
-  { name: 'Caleb Kelso Jr.', title: 'Financial Planning Associate', photo: 'headshots/caleb-kelso-jr.png' },
-  { name: 'Matthew Sullivan', title: 'Relationship Manager', photo: 'headshots/matthew-sullivan.png' },
+  { name: 'Chris Callahan', title: 'Marketing and Relational Strategist', photo: 'headshots/chris-callahan.png' },
+  { name: 'Matthew Sullivan', title: 'Associate Relationship Manager', photo: 'headshots/matthew-sullivan.png' },
   { name: 'Domnic Davenport', title: 'Associate Relationship Manager', photo: 'headshots/domnic-davenport.png' },
   { name: 'Carson Rich', title: 'Senior Research & Trading Associate', photo: 'headshots/carson-rich.png' },
-  { name: 'Gavin Morel', title: 'Executive Operations Assistant', photo: 'headshots/gavin-morel.png' },
+  { name: 'Caleb Kelso Jr.', title: 'Financial Planning Associate', photo: 'headshots/caleb-kelso-jr.png' },
 ]
 
 // Quarterly audited performance. Update in Settings after each audit.

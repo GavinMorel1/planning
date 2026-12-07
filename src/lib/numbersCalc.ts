@@ -56,8 +56,8 @@ export interface SectionResult {
 export interface NumbersResult { yearsRemaining: number; exemption: number; sections: Record<SectionId, SectionResult> }
 
 export const SECTION_TITLES: Record<SectionId, string> = {
-  1: 'Increased Lifetime Generosity', 2: 'Reduction in Income Taxes', 3: 'Reduction of Capital Gains Taxes', 4: 'Reduction of Estate Taxes',
-  5: 'Inheritance Moved into Lifetime', 6: 'Wealth Failure after First Generation', 7: 'Wealth Failure in 3rd Generation', 8: 'Investment Performance',
+  1: 'Increase in Lifetime Generosity', 2: 'Reduction in Income Taxes', 3: 'Reduction of Capital Gains Taxes', 4: 'Reduction of Estate Taxes',
+  5: 'Inheritance Moved into Lifetime', 6: 'Family Capital Failure after First Generation', 7: 'Family Capital Failure in 3rd Generation', 8: 'Potential Portfolio Performance',
 }
 export const DEFAULT_INCLUDE = { under5: [1, 5, 6, 8] as SectionId[], over5: [1, 4, 5, 6, 8] as SectionId[] }
 

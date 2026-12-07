@@ -111,7 +111,7 @@ export default function Settings({ C, isDesktop, themeName, setThemeName }) {
 
       {sub === 'roster' && (
         <Card C={C}>
-          <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}><Eyebrow C={C} style={{ marginBottom: 0 }}>Your Team & Advocates</Eyebrow><Btn C={C} small onClick={() => updateSettings((s) => ({ ...s, roster: [...s.roster, { name: '', title: '' }] }))}>+ Add person</Btn></Row>
+          <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}><Eyebrow C={C} style={{ marginBottom: 0 }}>Your Team & Advocates</Eyebrow><Row gap={8}><Confirm C={C} onConfirm={() => updateSettings((s) => ({ ...s, roster: DEFAULT_ROSTER.map((r) => ({ ...r })) }))}>Use the current default team</Confirm><Btn C={C} small onClick={() => updateSettings((s) => ({ ...s, roster: [...s.roster, { name: '', title: '' }] }))}>+ Add person</Btn></Row></Row>
           <div style={{ fontSize: 12, color: C.t3, marginBottom: 10 }}>Four per slide, in this order. Headshots print on the team slides of both decks; the shipped photos are used unless you upload a replacement (PNG with a soft or transparent edge looks best).</div>
           {(settings.roster || []).map((p, i) => (
             <div key={i} style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'auto 1fr 1.4fr auto auto auto' : '1fr 1fr', gap: 8, alignItems: 'end', padding: '8px 0', borderTop: `1px solid ${C.border}` }}>
